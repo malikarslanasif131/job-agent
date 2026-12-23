@@ -85,8 +85,7 @@ New rows have the status `draft`. Update it yourself after you apply.
 
 - It searches one job source only.
 - The model sees only a short excerpt of each job, so read the full post before applying.
-- A second draft for the same company and title overwrites the first letter and adds another tracker row.
-- If the model sends badly formed tool arguments, the run stops with an error. Run it again or try another model.
+- Jobs already in the tracker are skipped, matched by their link.
 - Free API keys have daily limits. One run uses around 5 requests.
 
 ## Privacy

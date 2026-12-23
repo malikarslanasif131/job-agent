@@ -18,14 +18,25 @@ def read_profile() -> str:
     return Path("profile.md").read_text(encoding="utf-8")
 
 
+def drafted_urls() -> set:
+    """Links of the jobs already in the tracker."""
+    tracker = FOLDER / "tracker.csv"
+    if not tracker.exists():
+        return set()
+    with tracker.open(newline="", encoding="utf-8") as f:
+        return {row["url"] for row in csv.DictReader(f)}
+
+
 def search_jobs(keyword: str) -> str:
     """Find live remote jobs open to people in Pakistan. Source: himalayas.app, free, no key needed."""
     r = requests.get("https://himalayas.app/jobs/api/search",
                      params={"q": keyword, "country": "PK"}, timeout=30)
     r.raise_for_status()
-    jobs = [j for j in r.json()["jobs"] if "18+" not in j["title"]][:6]  # few, to fit free model limits
+    seen = drafted_urls()
+    jobs = [j for j in r.json()["jobs"]
+            if "18+" not in j["title"] and j["guid"] not in seen][:6]  # few, to fit free model limits
     if not jobs:
-        return "No jobs found. Try a shorter or more general keyword."
+        return "No new jobs found. Try a shorter or more general keyword."
     lines = []
     for j in jobs:
         level = ", ".join(j.get("seniority") or ["not stated"])
@@ -36,8 +47,15 @@ def search_jobs(keyword: str) -> str:
 
 def save_application(company: str, job_title: str, url: str, letter: str) -> str:
     """Save a draft letter and add a row to the tracker. It does NOT send anything."""
+    if url in drafted_urls():
+        return "Already drafted this job. Nothing saved. Pick a different one."
     FOLDER.mkdir(exist_ok=True)
     name = re.sub(r"[^a-z0-9]+", "-", f"{company} {job_title}".lower()).strip("-")[:80]
+    number = 2
+    base = name
+    while (FOLDER / f"{name}.md").exists():  # same title, different link: keep both
+        name = f"{base}-{number}"
+        number += 1
     (FOLDER / f"{name}.md").write_text(letter, encoding="utf-8")
     tracker = FOLDER / "tracker.csv"
     is_new = not tracker.exists()

@@ -48,9 +48,9 @@ def run_agent(question: str, max_steps: int = 8) -> str:
         })
         # 4. ...run each tool ourselves, and hand the results back. Then loop.
         for call in reply.tool_calls:
-            args = json.loads(call.function.arguments)
-            print(f"step {step}: model calls {call.function.name}({str(args)[:120]})")
+            print(f"step {step}: model calls {call.function.name}({call.function.arguments[:120]})")
             try:
+                args = json.loads(call.function.arguments or "{}")
                 result = FUNCTIONS[call.function.name](**args)
             except Exception as e:  # a failing tool must not crash the agent
                 result = f"error: {e}"
